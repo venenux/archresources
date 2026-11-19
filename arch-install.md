@@ -302,8 +302,8 @@ doas systemctl enable bluetooth
 exit
 ```
 
-16. **Log2ram to save life of SSD** or improve disk speed using ram to 
-   write logs files and not into disk!
+16. **Log2ram and cache tmpfs to save life of SSD** also if HDD then will improve 
+   disk speed using ram to write into RAM that files and not into disk!
 
 ```
 su general
@@ -319,6 +319,13 @@ doas sed -i -E 's/^[# ]*SystemMaxUse=.*/SystemMaxUse=64M/' /etc/systemd/journald
 doas systemctl disable log2ram-daily.timer
 
 doas systemctl enable log2ram
+
+mkdir -pv /var/cache/pacman/pkg
+rm -rf /var/cache/pacman/pkg/*
+
+mount -t tmpfs -o rw,nodev,nosuid,size=4G,noatime tmpfs /var/cache/pacman/pkg
+
+genfstab -P -U -f /var/cache / >> /etc/fstab
 ```
 
 17. **Improve CPU performance** by scaling frecuency processor but 
