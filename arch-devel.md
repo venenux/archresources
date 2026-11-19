@@ -110,10 +110,10 @@ export EDITOR=nano
 export VISUAL=code
 ```
 
-### Step 04 install codium IDE and editors
+### Step 04 install vscode IDE and editors
 
 ```
-doas -u general yay -Syu --noconfirm --needed \
+doas -u general yay -Syu --noconfirm \
  code code-features code-marketplace \
  sakura gnome-keyring meld dbeaver gitg
 ```
@@ -125,7 +125,7 @@ doas -u general yay -Syu --noconfirm --needed \
  We will use /dev/sde3 fpr docker layers so your main SDD-s never will be harmed
 
 ```
-pacman -Syu docker docker-buildx docker-compose composefs qemu-user-static qemu-user-static-binfmt
+pacman -Syu --noconfirm  docker docker-buildx docker-compose composefs qemu-user-static qemu-user-static-binfmt
 
 systemctl disable --now docker.service
 
@@ -169,7 +169,60 @@ systemctl restart docker.socket
 > **Warning** now we use manager for docker containers
 
 ```
-pacman -Syu ducker lazydocker
+pacman -Syu --noconfirm  ducker lazydocker
+```
+
+## Mayor upgrade system
+
+```
+pacman -Scc --noconfirm
+
+doas -u general yay -Scc --noconfirm
+
+pacman -S --noconfirm archlinux-keyring
+
+pacman -S --noconfirm rebuild-detector
+
+doas -u general yay -Syy --noconfirm
+
+doas -u general yay -Syu --needed --noconfirm
+
+doas -u general yay -Syu --noconfirm
+
+checkrebuild
+
+doas -u general yay -Syu --rebuildall $(pacman -Qm)
+
+grub-mkconfig -o /boot/grub/grub.cfg
+```
+
+## Standar POSIX development
+
+### GNU GCC C Fortran COBOL and C++ development
+
+```
+pacman -Syu --noconfirm posix-c-development base-devel \
+ gcc gcc-d gcc-fortran, gcc-gcobol gcc-libs gcc-objc libobjc libstdc++ lto-dump
+```
+
+### GNU C Fortran COBOL and C++ debugger
+
+```
+pacman -Syu --noconfirm cgdb gdb
+```
+
+## Golang development
+
+### Tiny go compiler with debugger
+
+```
+pacman -Syu --noconfirm tinygo delve
+```
+
+### Standart go compiler with debugger
+
+```
+pacman -Syu --noconfirm go delve
 ```
 
 ## SQL development
@@ -177,23 +230,29 @@ pacman -Syu ducker lazydocker
 ### SQL browsers and managers
 
 * SQL browsers:
-    * SQLITE: `pacman -Syu sqlitebrowser`
-    * MySQL: `pacman -Syu mysql-workbench`
-    * PostgreSQL: `pacman -Syu rainfrog`
+    * SQLITE: `pacman -Syu --noconfirm  sqlitebrowser`
+    * MySQL: `pacman -Syu --noconfirm  mysql-workbench`
+    * PostgreSQL: `pacman -Syu --noconfirm  rainfrog`
 * SQL managers:
-    * MySQL: `pacman -Syu mysql-workbench`
-    * Mult Database: `pacman -Syu dbeaver`
+    * MySQL: `pacman -Syu --noconfirm  mysql-workbench`
+    * Any DBMS: `pacman -Syu --noconfirm  dbeaver`
+
+### SQL easy inyection tool
+
+```
+pacman -Syu sqlmap
+```
 
 ### Sqlite development
 
 ```
-doas -u general yay -Syu sqlitebrowser sqlite
+doas -u general yay -Syu --noconfirm sqlitebrowser sqlite
 ```
 
 ### Mariadb development
 
 ```
-pacman -Rns percona-server-clients percona-server mariadb-clients mariadb mysql mysql-clients
+pacman -Rnsdd --noconfirm $(pacman -Qsq percona) $(pacman -Qsq mariadb) $(pacman -Qsq mysql)
 
 doas -u general yay -Syu mariadb-lts-clients mariadb-lts mysql-workbench
 
@@ -221,7 +280,7 @@ mariadb-tzinfo-to-sql /usr/share/zoneinfo | mariadb -u root
 ### Mysql percona development
 
 ```
-pacman -Rns mariadb-lts-clients mariadb-lts mariadb-clients mariadb mysql mysql-clients
+pacman -Rnsdd --noconfirm $(pacman -Qsq mariadb-lts) $(pacman -Qsq mysql)
 
 doas -u general yay -Syu percona-server-clients percona-server mysql-workbench percona-toolkit
 
@@ -255,7 +314,7 @@ mysql-tzinfo-to-sql /usr/share/zoneinfo | mariadb -u root
 ### PostgreSQL development
 
 ```
-pacman -Syu postgresql rainfrog
+pacman -Syu --noconfirm  postgresql rainfrog
 
 doas -u postgres initdb --locale=C.UTF-8 --encoding=UTF8 -D /var/lib/postgres/data
 
@@ -267,7 +326,7 @@ systemctl enable --now postgresql
 ### ODBC + SQLserver development
 
 ```
-pacman -Syu unixodbc freetds
+pacman -Syu --noconfirm  unixodbc freetds
 
 cat > /usr/share/doc/freetds/odbcinst.ini << EOF
 [FreeTDS]
@@ -300,7 +359,7 @@ doas -u general isql MSSQLserverConnec dba sql
 ### ODBC + Sybase development
 
 ```
-pacman -Syu unixodbc freetds
+pacman -Syu --noconfirm  unixodbc freetds
 
 cat > /usr/share/doc/freetds/odbcinst.ini << EOF
 [FreeTDS]
@@ -332,7 +391,7 @@ doas -u general isql SybaseConnec dba sql
 ### ODBC + MySQL development
 
 ```
-doas -u general yay -Syu unixodbc mariadb-connector-odbc
+doas -u general yay -Syu --noconfirm unixodbc mariadb-connector-odbc
 
 cat > /usr/share/doc/mariadb-connector-odbc/odbcinst.ini << EOF
 [MySQL]
@@ -360,7 +419,7 @@ doas -u general isql AnyMysqlMariadbPercona mysql password
 ### ODBC + PostgreSQL development
 
 ```
-doas -u general yay -Syu unixodbc psqlodbc
+doas -u general yay -Syu --noconfirm unixodbc psqlodbc
 
 cat > /usr/share/doc/psqlodbc/odbcinst.ini << EOF
 [PostgreSQL]
@@ -393,7 +452,9 @@ doas -u general isql postgresdb root
 ### apache2 deploy with home user
 
 ```
-pacman -Syu apache
+pacman -Rsdd --noconfirm $(pacman -Qsq nginx) $(pacman -Qsq lighttpd) $(pacman -Qsq hiawatha) $(pacman -Qsq xampp)
+
+pacman -Syu --noconfirm  apache
 
 sed -i 's/public_html/Devel/' /etc/httpd/conf/extra/httpd-userdir.conf
 
@@ -413,9 +474,9 @@ sysyemctl enable --now httpd
 ### Apache deploy with PHP development
 
 ```
-pacman -Rs $(pacman -Qsq php-legacy)
+pacman -Rsdd --noconfirm $(pacman -Qsq php-legacy)
 
-pacman -Syu composer php php-apache php-apcu php-fpm \
+pacman -Syu --noconfirm  composer php php-apache php-apcu php-fpm \
  php-dblib php-enchant php-snmp php-memcached php-mongodb
 
 sed -s -i -r 's|.*cgi.fix_pathinfo=.*|cgi.fix_pathinfo=1|g' /etc/php*/php.ini
@@ -457,25 +518,25 @@ extension=zip
 EOF
 
 echo "extension=apcu" > /etc/php/conf.d/apcu.ini
-pacman -Syu php-apcu
+pacman -Syu --noconfirm  php-apcu
 
 echo "extension=xsl" > /etc/php/conf.d/xsl.ini
-pacman -Syu php-xsl
+pacman -Syu --noconfirm  php-xsl
 
 echo "extension=gd" > /etc/php/conf.d/gd.ini
-pacman -Syu php-gd
+pacman -Syu --noconfirm  php-gd
 
 echo -e "extension=pdo_pgsql\nextension=pgsql" > /etc/php/conf.d/pgsql.ini
-pacman -Syu php-pgsql
+pacman -Syu --noconfirm  php-pgsql
 
 echo -e "extension=pdo_sqlite\nextension=sqlite3" > /etc/php/conf.d/sqlite.ini
-pacman -Syu php-sqlite
+pacman -Syu --noconfirm  php-sqlite
 
 echo -e "extension=pdo_odbc\nextension=odbc" > /etc/php/conf.d/odbc.ini
-pacman -Syu php-odbc
+pacman -Syu --noconfirm  php-odbc
 
 echo "extension=imagick" > /etc/php/conf.d/imagick.ini
-pacman -Syu php-imagick librsvg
+pacman -Syu --noconfirm  php-imagick librsvg
 
 systemctl enable --now php-fpm
 
@@ -542,7 +603,7 @@ Check [arch-android-development-notes.md](arch-android-development-notes.md)
 ### Android ADB management and SCRCPY
 
 ```
-pacman -S android-tools android-udev libmtp scrcpy
+pacman -S --noconfirm android-tools android-udev libmtp scrcpy
 
 usermod -a -G adbusers,input,storage,power,wheel general
 ```
