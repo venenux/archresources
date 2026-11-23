@@ -232,7 +232,8 @@ pacman -Syu --noconfirm mc nano cabextract gawk coreutils elfutils \
  arj binutils bzip2 cpio gzip lhasa lrzip lz4 7zip tar zip \
  xz zstd unarj unzip unrar libunrar rarcrack atool file \
  exfatprogs dosfstools f2fs-tools e2fsprogs ntfs-3g \
- erofs-utils squashfs-tools udftools xfsprogs
+ erofs-utils squashfs-tools udftools xfsprogs \
+ cdrtools dvd+rw-tools xorrisofs
 ```
 
 13. **wordlist and dictionary** support on system
@@ -401,13 +402,26 @@ doas systemctl mask systemd-rfkill.socket
 
 ## Step 9 - Finish installation and enable booting
 
-21. **Refine boot initrd and hibernation support** using the first partition 
+21. **Improve font reading at VT console boot**:
+
+```
+pacman -S terminus-font
+
+setfont --double ter-124n
+
+cat > vconsole.conf << EOF
+FONT=ter-124n
+FONT_MAP=8859-1
+EOF
+
+systemctl restart systemd-vconsole-setup
+```
+
+22. **Refine boot initrd and hibernation support** using the first partition 
    only, detect first SWAP partition and then.. all of this is outside 
    of secure boot, so disable it! No encripted fs neither raid setups!
 
 ```
-doas su
-
 pacman -Syu --noconfirm efibootmgr grub os-prober
 
 SWAPID=$(grep swap /etc/fstab | sed 's/   */:/g' | cut -d: -f1 | cut -f1 | cut -d' ' -f1 | grep -v "#" | head -n1)
@@ -416,7 +430,7 @@ ROOTID=$(grep -E '/ +|\t/ +' /etc/fstab | sed 's/   */:/g' | cut -d: -f1 | cut -
 
 CMDLIN="loglevel=3 efi=runtime elevator=noop vsyscall=emulated iommu=on acpi_enforce_resources=lax iomem=relaxed resume=$SWAPID"
 
-sed -i s/^HOOKS.*/"HOOKS=(base udev systemd keyboard autodetect microcode resume modconf kms block filesystems)"/ /etc/mkinitcpio.conf
+sed -i s/^HOOKS.*/"HOOKS=(base udev systemd keyboard autodetect microcode resume modconf kms block filesystems consolefont)"/ /etc/mkinitcpio.conf
 
 mkinitcpio -P
 
