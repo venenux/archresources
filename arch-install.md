@@ -171,7 +171,7 @@ arch-chroot /mnt/lx /bin/bash --login -c "export PS1='[CHROOT] \w\$'; /bin/bash"
 
 ```
 pacman -Syu --noconfirm linux-lts linux-lts-headers linux-firmware mkinitcpio \
- wget less man-db iptables gawk perl psmisc arch-install-scripts
+ wget less man-db iptables gawk perl psmisc arch-install-scripts acpid
 
 pacman -Syu --noconfirm sed
 
@@ -200,7 +200,7 @@ hostnamectl set-hostname venenux
    and setup privilegies by run inside chroot:
 
 ```
-pacman -Syu --noconfirm bash
+pacman -Syu --noconfirm bash xdg-user-dirs
 
 useradd -m -G audio,video,disk,games,users,network,input,optical -s /bin/bash general
 
@@ -215,6 +215,8 @@ permit nopass root
 permit :wheel
 permit general
 EOF
+
+doas -u general xdg-user-dirs-update
 ```
 
 ## Step 6 - Base system software userspace and networking
@@ -288,7 +290,7 @@ doas sed -i s|.*PACMAN_AUTH=.*|PACMAN_AUTH=(doas)| /etc/makepkg.conf
 
 ## Step 8 - Extents hardware support : RAM usage and more devices
 
-15. **Extend wireless support** bluetooyh support and improve wireless:
+15. **Extend wireless support** bluetooyh support and improve devices:
 
 ```
 su general
@@ -357,7 +359,27 @@ doas systemctl stop power-profiles-daemon.service
 doas systemctl mask power-profiles-daemon.service
 ```
 
-18. **Enable printing support**: also optionally install hp plugins 
+18. **Extend monitor support** to control your monitor:
+
+```
+doas -u general yay -Syu brightnessctl ddcci-probe-git ddcutil
+
+doas -u general "cd /home/general/Devel & git clone https://codeberg.org/venenux/archpackages"
+
+doas -u general "cd /home/general/Devel/archpackages/ddcci-driver-linux-dkms-git & makepkg -i"
+
+modprobe ddcci_backlight
+
+echo ddcci_backlight > /etc/modules-load.d/ddcibacklight
+
+ddcci_probe.sh
+
+gpasswd -a general i2c
+
+ddcutil detect
+```
+
+19. **Enable printing support**: also optionally install hp plugins 
    for firmware updates by using `doas hpsetup -i`
 
 ```
@@ -372,7 +394,7 @@ doas pacman -S --noconfirm foomatic-db-gutenprint-ppds \
 doas cups-genppdupdate
 ```
 
-19. **Use avahi services to auto discover new devices**, you 
+20. **Use avahi services to auto discover new devices**, you 
    can browse manually by run `avahi-browse --all`:
 
 ```
@@ -385,7 +407,7 @@ doas systemctl enable avahi-daemon.service
 doas systemctl start avahi-daemon.service
 ```
 
-20. **[Optional] Improve laptop battery usage with TLP** - 
+21. **[Optional] Improve laptop battery usage with TLP** - 
    only use this if you are on laptop, or will decrease performance..
 
 ```
@@ -402,7 +424,7 @@ doas systemctl mask systemd-rfkill.socket
 
 ## Step 9 - Finish installation and enable booting
 
-21. **Improve font reading at VT console boot**:
+22. **Improve font reading at VT console boot**:
 
 ```
 pacman -S terminus-font
@@ -417,7 +439,7 @@ EOF
 systemctl restart systemd-vconsole-setup
 ```
 
-22. **Refine boot initrd and hibernation support** using the first partition 
+23. **Refine boot initrd and hibernation support** using the first partition 
    only, detect first SWAP partition and then.. all of this is outside 
    of secure boot, so disable it! No encripted fs neither raid setups!
 
@@ -449,7 +471,7 @@ grub-install --target=x86_64-efi --efi-directory=/boot/efi/ --bootloader-id=Arch
 grub-mkconfig -o /boot/grub/grub.cfg
 ```
 
-22. **Exit the chroot installation  and restart**, take note that 
+24. **Exit the chroot installation  and restart**, take note that 
    all the commands were made into the chroot and be carefully becouse
    all the time **the word CHROOT must appears always, if you dont see it** 
    then, **must again do the `chroot` command and repeat all**, so 
