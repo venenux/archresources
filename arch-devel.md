@@ -101,10 +101,10 @@ genfstab -P -U -f /var/cache / >> /etc/fstab
 ### Step 03 install base devel tools
 
 ```
-doas -u general yay -Syu --noconfirm \
+doas -u general yay -Syu --noconfirm --needed cmake \
  ruby-svn2git git mercurial less man-db perl-libwww \
  devtools base-devel openssh binutils lld bison make cmake autoconf-archive \
- jdk-openjdk java-openjfx gtk2-ng-git nano nodejs-lts-krypton npm
+ jdk-openjdk gtk2-ng-git nano nodejs-lts-krypton npm
 
 export EDITOR=nano
 export VISUAL=code
@@ -209,6 +209,12 @@ pacman -Syu --noconfirm posix-c-development base-devel \
 
 ```
 pacman -Syu --noconfirm cgdb gdb
+```
+
+### LLVM C and C++ development
+
+```
+pacman -Syu llvm ninja cmake clang llvm-libs clang clang-libs libc++ lld
 ```
 
 ## Golang development
@@ -610,7 +616,49 @@ usermod -a -G adbusers,input,storage,power,wheel general
 
 Check https://arch-deb.blogspot.com/2025/07/conectar-el-telefono-o-smarttv-y.html
 
+### Setup Android and Flutter development (arch AUR way)
 
+```
+doas -u general yay -Syu flutter-bin unionfs-fuse llvm ninja
+
+groupadd flutter
+
+gpasswd -a $USER flutter
+
+chown -R :flutter /opt/flutter
+
+chmod -R g+w /opt/flutter
+
+doas -u general yay -S android-studio gtk2-ng-git jdk-android-studio jdk-openjdk
+
+doas -u general yay -S android-sdk-platform-tools android-sdk-build-tools
+
+doas -u general yay -S android-platform android-emulator android-udev 
+
+su general
+
+export PATH=$PATH:$ANDROID_HOME/emulator
+export PATH=$PATH:$ANDROID_HOME/platform-tools/
+export PATH=$PATH:$ANDROID_HOME/tools/bin/
+export PATH=$PATH:$ANDROID_HOME/tools/
+PATH=$ANDROID_HOME/emulator:$PATH
+```
+
+* under wayshit i mean wayland setup `QT_QPA_PLATFORM=xcb` to start correctly
+* desktop file must look like `Exec=env QT_QPA_PLATFORM=xcb android-studio %f`
+
+### Setup Android Rabbit 2 with flutter development (upstream way)
+
+```
+doas -u general yay -S jdk-openjdk android-sdk-cmdline-tools-latest-dummy android-sdk-build-tools-dummy
+```
+
+* Download and install Android Studio from google
+* install Android SDK (inside android studio)
+* install Android SDK Command-line Tools (inside android studio)
+* install Android NDK (Side by side inside android studio)
+* Setup JDK, SDK, NDK inside Studio
+* under wayshit i mean wayland setup `QT_QPA_PLATFORM=xcb` to start correctly
 
 # Follows
 
