@@ -46,10 +46,8 @@ HoldPkg = pacman glibc
 Architecture = x86_64
 SigLevel = Never
 LocalFileSigLevel = Never
-
 [core]
 Include = /etc/pacman.d/mirrorlist
-
 [extra]
 Include = /etc/pacman.d/mirrorlist
 EOF
@@ -61,8 +59,10 @@ Server = http://mirror.csclub.uwaterloo.ca/archlinux/\$repo/os/\$arch
 Server = http://mirrors.sonic.net/archlinux/\$repo/os/\$arch
 EOF
 
-pacman -Syu
+pacman -Sy
 ```
+
+> **Warning** do not performs `-Syu` or kernel will be erased!
 
 ## Step 3 - Disk partitioning
 
@@ -159,23 +159,27 @@ swapon -o pri=1,nofail /dev/nvme0n1p3
    that word, **must again do the `chroot` command**, so run as root then:
 
 ```
-pacstrap -i /mnt/lx base nano iptables
+pacstrap -i /mnt/lx base nano iptables systemd
 
 genfstab -U -p /mnt/lx > /mnt/lx/etc/fstab
 
-arch-chroot /mnt/lx /bin/bash --login -c "export PS1='[CHROOT] \w\$'; /bin/bash"
+arch-chroot /mnt/lx /bin/bash
 ```
 
 1.   **Setup base system** on the new future system, setup locales, 
    setup clock, setup timezone, configure hostname, run inside chroot:
 
 ```
-pacman -Syu --noconfirm linux-lts linux-lts-headers linux-firmware mkinitcpio \
- wget less man-db iptables gawk perl psmisc arch-install-scripts acpid
+export PS1='[CHROOT] \w\$'
 
-pacman -Syu --noconfirm sed
+pacman -Syu --noconfirm linux-lts linux-lts-headers linux-firmware mkinitcpio \
+ wget less man-db iptables gawk perl psmisc arch-install-scripts acpid sed
 
 sed -i 's|#en_US.UTF-8|en_US.UTF-8|g' /etc/locale.gen
+sed -i 's|#es_MX.UTF-8|es_MX.UTF-8|g' /etc/locale.gen
+sed -i 's|#es_VE.UTF-8|es_VE.UTF-8|g' /etc/locale.gen
+sed -i 's|#es_ES.UTF-8|es_ES.UTF-8|g' /etc/locale.gen
+sed -i 's|#ru_RU.UTF-8|ru_RU.UTF-8|g' /etc/locale.gen
 
 locale-gen
 
@@ -230,12 +234,12 @@ systemctl enable NetworkManager systemd-resolved sshd
 
 timedatectl set-ntp true
 
-pacman -Syu --noconfirm mc nano cabextract gawk coreutils elfutils \
+pacman -Syu --noconfirm --needed mc nano coreutils elfutils \
  arj binutils bzip2 cpio gzip lhasa lrzip lz4 7zip tar zip \
- xz zstd unarj unzip unrar libunrar rarcrack atool file \
+ xz zstd unzip unrar libunrar atool lzop unace file \
  exfatprogs dosfstools f2fs-tools e2fsprogs ntfs-3g \
- erofs-utils squashfs-tools udftools xfsprogs \
- cdrtools dvd+rw-tools xorrisofs
+ squashfs-tools udftools xfsprogs \
+ cdrtools dvd+rw-tools cabextract gawk
 ```
 
 13. **wordlist and dictionary** support on system
@@ -253,78 +257,72 @@ pacman -Syu --noconfirm aspell hunspell ispell enchant gspell \
 AUR packages **needs an AUR helper (yay)** and must be build on install!
 
 ```
-su general
+pacman -Syu --noconfirm --needed base-devel git go
 
-doas pacman -Syu base-devel git go
+doas -u general mkdir -p /home/general/Devel
 
-mkdir -p /home/general/Devel && cd /home/general/Devel
+doas -u general git clone https://aur.archlinux.org/yay.git /home/general/Devel/yay
 
-cd ~/Devel && git clone https://aur.archlinux.org/yay.git
+doas -u general makepkg -D /home/general/Devel/yay
 
-cd yay && makepkg && rm yay-debug*zst
+rm yay-debug*zst
 
-doas pacman -U --noconfirm ~/Devel/yay/yay*.zst
+pacman -U --noconfirm /home/general/Devel/yay/yay*.zst
 
-yay -Syu doas-sudo-shim
+pacman -Rdd --noconfirm sudo
 
-yay -R sudo
+doas -u general yay -Syu --noconfirm --needed doas-sudo-shim
 
-doas mkdir -p /usr/src/makepkg
+mkdir -p /usr/src/makepkg
 
-doas pacman -Syu base-devel git go
+chown general:wheel /usr/src/makepkg
 
-doas chown general:wheel /usr/src/makepkg
-
-doas chmod 775 /usr/src/makepkg
+chmod 775 /usr/src/makepkg
 
 GARCH=$(gcc -march=native -Q --help=target | grep -- '-march=' | cut -f3 | head -n1)
 
 GTUNE=$(gcc -mtune=native -Q --help=target | grep -- '-mtune=' | cut -f3 | head -n1)
 
-doas sed -i "s|-march=[^[:space:]]*|-march=$GARCH|" /etc/makepkg.conf
+sed -i "s|-march=[^[:space:]]*|-march=$GARCH|" /etc/makepkg.conf
 
-doas sed -i "s|-mtune=[^[:space:]]*|-mtune=$GTUNE|" /etc/makepkg.conf
+sed -i "s|-mtune=[^[:space:]]*|-mtune=$GTUNE|" /etc/makepkg.conf
 
-doas sed -i s|.*PACMAN_AUTH=.*|PACMAN_AUTH=(doas)| /etc/makepkg.conf
+sed -i "s|.*PACMAN_AUTH=.*|PACMAN_AUTH=(doas)|" /etc/makepkg.conf
 ```
 
 ## Step 8 - Extents hardware support : RAM usage and more devices
 
-15. **Extend wireless support** bluetooyh support and improve devices:
+15. **Extend wireless support** bluetooth support and improve devices:
 
 ```
-su general
-
-yay -Syu --noconfirm rkhunter dkms ncurses procps-ng \
- wpa_supplicant net-tools netdiscover nmap vulscan netdiscover \
+doas -u general yay -Syu --noconfirm --needed dkms ncurses procps-ng \
+ wpa_supplicant net-tools netdiscover nmap vulscan rkhunter \
  lshw acpi htop tree socat lsof unhide psmisc usb_modeswitch alsa-utils \
  libgudev udisks2 bluez bluez-utils blueman arandr upower sane
 
-doas systemctl enable bluetooth
-
-exit
+systemctl enable bluetooth
 ```
 
 16. **Log2ram and cache tmpfs to save life of SSD** also if HDD then will improve 
    disk speed using ram to write into RAM that files and not into disk!
 
 ```
-su general
+doas -u general yay -Syu --noconfirm log2ram 
 
-yay -Syu --noconfirm log2ram 
+sed -i 's/^SIZE=.*/SIZE=1024M/' /etc/log2ram.conf
 
-doas sed -i 's/^SIZE=.*/SIZE=1024M/' /etc/log2ram.conf
+journalctl --vacuum-size=16M
 
-doas journalctl --vacuum-size=16M
+sed -i -E 's/^[# ]*SystemMaxUse=.*/SystemMaxUse=64M/' /etc/systemd/journald.conf
 
-doas sed -i -E 's/^[# ]*SystemMaxUse=.*/SystemMaxUse=64M/' /etc/systemd/journald.conf
+systemctl disable log2ram-daily.timer
 
-doas systemctl disable log2ram-daily.timer
-
-doas systemctl enable log2ram
+systemctl enable log2ram
 
 mkdir -pv /var/cache/pacman/pkg
 rm -rf /var/cache/pacman/pkg/*
+
+doas -u general yay -Scc --noconfirm
 
 mount -t tmpfs -o rw,nodev,nosuid,size=4G,noatime tmpfs /var/cache/pacman/pkg
 
@@ -336,27 +334,25 @@ genfstab -P -U -f /var/cache / >> /etc/fstab
     just check `cpupower frequency-info --governors` and change it:
 
 ```
-su general
+doas -u general yay -Syu --noconfirm cpupower
 
-yay -Syu --noconfirm cpupower
+echo passive > /sys/devices/system/cpu/intel_pstate/status
 
-doas echo passive > /sys/devices/system/cpu/intel_pstate/status
+sed -i s/.*GOVERNOR=.*/GOVERNOR=performance/ /etc/default/cpupower-service.conf
 
-doas sed -i s/.*GOVERNOR=.*/GOVERNOR=performance/ /etc/default/cpupower-service.conf
+sed -i s/.*PERF_BIAS=.*/PERF_BIAS=4/ /etc/default/cpupower-service.conf
 
-doas sed -i s/.*PERF_BIAS=.*/PERF_BIAS=4/ /etc/default/cpupower-service.conf
+sed -i s/.*EPP=.*/EPP=balance_performance/ /etc/default/cpupower-service.conf
 
-doas sed -i s/.*EPP=.*/EPP=balance_performance/ /etc/default/cpupower-service.conf
+systemctl enable cpupower
 
-doas systemctl enable cpupower
+systemctl start cpupower
 
-doas systemctl start cpupower
+cpupower -c all set -b 4 -e performance -t 1
 
-doas cpupower -c all set -b 4 -e performance -t 1
+systemctl stop power-profiles-daemon.service
 
-doas systemctl stop power-profiles-daemon.service
-
-doas systemctl mask power-profiles-daemon.service
+systemctl mask power-profiles-daemon.service
 ```
 
 18. **Extend monitor support** to control your monitor:
@@ -364,9 +360,11 @@ doas systemctl mask power-profiles-daemon.service
 ```
 doas -u general yay -Syu brightnessctl ddcci-probe-git ddcutil
 
-doas -u general "cd /home/general/Devel & git clone https://codeberg.org/venenux/archpackages"
+doas -u general mkdir -p /home/general/Devel
 
-doas -u general "cd /home/general/Devel/archpackages/ddcci-driver-linux-dkms-git & makepkg -i"
+doas -u general git clone https://codeberg.org/venenux/archpackages /home/general/Devel/archpackages
+
+doas -u general makepkg -i -D /home/general/Devel//archpackages/ddcci-driver-linux-dkms-git
 
 modprobe ddcci_backlight
 
@@ -383,43 +381,43 @@ ddcutil detect
    for firmware updates by using `doas hpsetup -i`
 
 ```
-doas pacman -S --noconfirm cups cups-filters cups-pdf system-config-printer
+pacman -S --noconfirm cups cups-filters cups-pdf system-config-printer
 
-doas systemctl enable cups.service
+systemctl enable cups.service
 
-doas pacman -S --noconfirm foomatic-db-gutenprint-ppds \
+pacman -S --noconfirm foomatic-db-gutenprint-ppds \
  foomatic-db-engine foomatic-db-nonfree-ppds foomatic-db-nonfree \
  hplip gutenprint
 
-doas cups-genppdupdate
+cups-genppdupdate
 ```
 
 20. **Use avahi services to auto discover new devices**, you 
    can browse manually by run `avahi-browse --all`:
 
 ```
-doas pacman -S --noconfirm avahi nss-mdns
+pacman -S --noconfirm avahi nss-mdns
 
-doas sed -i s/.*disallow-other-stacks.*/disallow-other-stacks=yes/ /etc/avahi/avahi-daemon.conf
+sed -i s/.*disallow-other-stacks.*/disallow-other-stacks=yes/ /etc/avahi/avahi-daemon.conf
 
-doas systemctl enable avahi-daemon.service
+systemctl enable avahi-daemon.service
 
-doas systemctl start avahi-daemon.service
+systemctl start avahi-daemon.service
 ```
 
 21. **[Optional] Improve laptop battery usage with TLP** - 
    only use this if you are on laptop, or will decrease performance..
 
 ```
-doas pacman -S --noconfirm tlp tlp-rdw
+systemctl mask systemd-rfkill.service
 
-doas systemctl enable tlp
+systemctl mask systemd-rfkill.socket
 
-doas systemctl enable NetworkManager-dispatcher.service
+pacman -S --noconfirm tlp tlp-rdw tlp-pd
 
-doas systemctl mask systemd-rfkill.service
+systemctl enable tlp
 
-doas systemctl mask systemd-rfkill.socket
+systemctl enable NetworkManager-dispatcher.service
 ```
 
 ## Step 9 - Finish installation and enable booting
@@ -427,11 +425,11 @@ doas systemctl mask systemd-rfkill.socket
 22. **Improve font reading at VT console boot**:
 
 ```
-pacman -S terminus-font
+pacman -S --noconfirm terminus-font
 
-setfont --double ter-124n
+setfont ter-124n
 
-cat > vconsole.conf << EOF
+cat > /etc/vconsole.conf << EOF
 FONT=ter-124n
 FONT_MAP=8859-1
 EOF
@@ -452,7 +450,7 @@ ROOTID=$(grep -E '/ +|\t/ +' /etc/fstab | sed 's/   */:/g' | cut -d: -f1 | cut -
 
 CMDLIN="loglevel=3 efi=runtime elevator=noop vsyscall=emulated iommu=on acpi_enforce_resources=lax iomem=relaxed resume=$SWAPID"
 
-sed -i s/^HOOKS.*/"HOOKS=(base udev systemd keyboard autodetect microcode resume modconf kms block filesystems consolefont)"/ /etc/mkinitcpio.conf
+sed -i s/^HOOKS.*/"HOOKS=(base udev systemd keyboard autodetect microcode resume modconf kms block filesystems)"/ /etc/mkinitcpio.conf
 
 mkinitcpio -P
 
