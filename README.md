@@ -16,9 +16,10 @@ of the guide for everyone. - https://codeberg.org/venenux/archresources/fork
 ## Follows
 
 * Installation of Arch(shit) linux : [arch-install.md](arch-install.md)
+* Installation of Artix linux : [artix-install.md](artix-install.md)
+* Installation of Cachyos linux : [archy-install.md](archy-install.md)
    * Wayland + Labwc Windowmanager as desktop : [arch-desktop-labwc.md](arch-desktop-labwc.md)
    * Xorg + Openbox Windowmanager as desktop : [arch-desktop-openbox.md](arch-desktop-openbox.md)
-   * Wayland + Omarchi ShellDesktop as desktop : [arch-desktop-omarchi.md](arch-desktop-omarchi.md)
 * Install Qemu and manage virtuals : [arch-emulation.md](arch-emulation.md)
 * Install IDE and development base environtment : [arch-devel.md](arch-devel.md)
 

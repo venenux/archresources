@@ -32,7 +32,7 @@ pacman -Syu --noconfirm --needed linux-firmware-other \
  radeontop xf86-video-amdgpu xf86-video-ati xf86-input-libinput xf86-video-intel \
  xf86-video-nouveau mesa vulkan-radeon vulkan-intel mesa-utils \
  xf86-input-libinput xf86-input-evdev libinput xorg-xinput \
- xdotool xorg-xkill gdk-pixbuf2 gdk-pixbuf-xlib \
+ xdotool xorg-xkill gdk-pixbuf2 gdk-pixbuf-xlib autorandr \
  libxrandr libxinerama libxcursor libxtst libxss sakura \
  xorg-fonts-75dpi xorg-fonts-100dpi xorg-xdpyinfo xorg-xinit \
  lightdm lightdm-gtk-greeter openbox lxappearance lxappearance-obconf
@@ -162,8 +162,14 @@ SAL_USE_VCLPLUGIN=gtk
 MUFFIN_NO_SHADOWS=1
 GTK_OVERLAY_SCROLLING=0
 GSK_RENDERER=gl
-CLUTTER_BACKEND="x11,*"
+CLUTTER_BACKEND="x11"
+GDK_BACKEND=x11,wayland
+QT_QPA_PLATFORM="xcb;wayland"
+SDL_VIDEODRIVER="x11,wayland"
 GTK_THEME=FlatSurfacesOnTheNight
+XDG_SESSION_DESKTOP=Openbox
+XDG_CURRENT_DESKTOP="LXDE"
+_JAVA_AWT_WM_NONREPARENTING=1
 EOF
 
 cat > /etc/xdg/openbox/autostart << EOF
