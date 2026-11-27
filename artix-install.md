@@ -76,58 +76,18 @@ pacman -Sy
 
 ## Step 3 - Disk partitioning
 
-6. **Partitioning** the main storage device using `fdisk` utility. 
+6. **Partitioning** the main storage device using `parted` utility. 
    You can find storage device name using `lsblk -o NAME,MODEL,SIZE` command.
-   Here the `/dev/sda` disk will be used and there are the process:
+   Here the `/dev/nvme0n1` disk will be used and there are the process:
 
 ```
-$ fdisk /dev/sda
-                [this command will erase all partition to clean the disk]
-Command (m for help): g
-
-                [create partition 1: efi]
-Command (m for help): n
-Partition number (1-128, default 1): Enter ↵
-First sector (..., default 2048): Enter ↵
-Last sector ...: +512M
-
-                [create partition 2: main]
-Command (m for help): n
-Partition number (2-128, default 2): Enter ↵
-First sector (..., default ...): Enter ↵
-Last sector ...: +128G The root directory of OS
-
-                [create partition 3: swap]
-Command (m for help): n
-Partition number (3-128, default 3): Enter ↵
-First sector (..., default ...): Enter ↵
-Last sector ...: +8G At leas double your ram or minimal 8G swap;
-
-                [create partition 4: home]
-Command (m for help): n
-Partition number (4-128, default 4): Enter ↵
-First sector (..., default ...): Enter ↵
-Last sector ...: Enter ↵
-
-                [change partition types]
-Command (m for help): t
-Partition number (1-4, default 1): 1
-Partion type or alias (type L to list all): 1
-Command (m for help): t
-Partition number (1-4, default 2): 2
-Partion type or alias (type L to list all): 20
-Command (m for help): t
-Partition number (1-4, default 3): 3
-Partion type or alias (type L to list all): 19
-Command (m for help): t
-Partition number (1-4, default 4): 4
-Partion type or alias (type L to list all): 20
-
-                [write partitioning to disk]
-Command (m for help): w
+parted -s -a optimal /dev/nvme0n1 -- \
+  mklabel gpt \
+  mkpart primary 1MiB 513MiB \
+  mkpart primary 513MiB 98817MiB \
+  mkpart primary 98817MiB 102913MiB \
+  mkpart primary 102913MiB -16MiB
 ```
-
-> **Warning**: The block show you the process .. commands are just the single letters, output is show to you as better oriented process.. this is a step that cannot be automated, unless you use `parted`
 
 > **Warning**: Partition 4 will use the rest of the disk; it is **recommended** that you do not use all of it but **leave at least 8 megabytes free at the end** of the disk.
 
